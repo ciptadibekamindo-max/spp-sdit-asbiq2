@@ -48,11 +48,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     // Listen for changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      console.log('Auth state changed:', _event, session);
+      console.log('Auth state changed:', _event);
+      
+      // Update session immediately
       setSession(session);
       setUser(session?.user ?? null);
       
       if (session?.user) {
+        // Don't set loading to true here to avoid UI flickering if we already have a session
+        // Just fetch profile in background
         await fetchProfile(session.user.id);
       } else {
         setProfile(null);
