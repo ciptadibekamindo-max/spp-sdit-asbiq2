@@ -11,8 +11,8 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={cn(
-          'bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden',
-          !noPadding && 'p-6',
+          "rounded-xl border border-gray-200 bg-white text-gray-950 shadow-sm",
+          !noPadding && "p-6",
           className
         )}
         {...props}
@@ -22,5 +22,4 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     );
   }
 );
-
 Card.displayName = 'Card';

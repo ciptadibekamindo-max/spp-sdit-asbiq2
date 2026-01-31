@@ -7,7 +7,6 @@ interface AuthContextType {
   user: User | null;
   profile: any | null;
   loading: boolean;
-  isAdmin: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -16,7 +15,6 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   profile: null,
   loading: true,
-  isAdmin: false,
   signOut: async () => {},
 });
 
@@ -27,7 +25,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Get initial session
+    // Safety timeout: force loading to false after 3 seconds to prevent infinite loading
+    const safetyTimer = setTimeout(() => {
+        setLoading((prev) => {
+            if (prev) {
+                console.warn('Auth loading timed out, forcing render');
+                return false;
+            }
+            return prev;
+        });
+    }, 3000);
+
     const initSession = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
@@ -46,25 +54,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     initSession();
 
-    // Listen for changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      console.log('Auth state changed:', _event);
-      
-      // Update session immediately
       setSession(session);
       setUser(session?.user ?? null);
       
       if (session?.user) {
-        // Don't set loading to true here to avoid UI flickering if we already have a session
-        // Just fetch profile in background
-        await fetchProfile(session.user.id);
+        // Don't await here to avoid blocking UI if profile fetch is slow
+        fetchProfile(session.user.id);
       } else {
         setProfile(null);
         setLoading(false);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+        subscription.unsubscribe();
+        clearTimeout(safetyTimer);
+    };
   }, []);
 
   const fetchProfile = async (userId: string) => {
@@ -94,7 +100,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     user,
     profile,
     loading,
-    isAdmin: profile?.role === 'admin',
     signOut,
   };
 

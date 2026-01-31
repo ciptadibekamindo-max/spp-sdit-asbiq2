@@ -3,13 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { CreditCard, ArrowRight, Clock, Database } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { profile, loading: authLoading } = useAuth();
   const [stats, setStats] = useState({
     totalDue: 0,
     activeBillsCount: 0,
@@ -22,19 +21,36 @@ const Dashboard = () => {
   const [seeding, setSeeding] = useState(false);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, [profile]);
+    if (!authLoading) {
+        if (profile) {
+            fetchDashboardData();
+        } else {
+            setLoading(false);
+        }
+    }
+  }, [profile, authLoading]);
 
   const fetchDashboardData = async () => {
-    if (!profile) return;
+    if (!profile) {
+        setLoading(false);
+        return;
+    }
+
+    console.log('Fetching dashboard data for:', profile.id);
 
     try {
       // 1. Get Student Info
-      const { data: student } = await supabase
+      // First try to find by guardian_id directly
+      let { data: student, error } = await supabase
         .from('students')
         .select('*')
         .eq('guardian_id', profile.id)
-        .single();
+        .maybeSingle();
+
+      // If not found by ID, try fallback to email matching (if we had stored email)
+      // For now, let's just stick to ID linking as it is safer.
+      
+      console.log('Student fetch result:', { student, error });
 
       if (student) {
         setHasData(true);
@@ -63,14 +79,16 @@ const Dashboard = () => {
           studentName: student.full_name,
           studentClass: student.class_name
         });
+        setLoading(false); // Explicitly stop loading on success
       } else {
         setHasData(false);
+        setLoading(false); // Explicitly stop loading on no data
       }
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
-    } finally {
-      setLoading(false);
+      setLoading(false); // Ensure loading stops on error
     }
+    // Removed finally block to avoid race conditions or double state updates
   };
 
   const handleSeedData = async () => {
@@ -89,7 +107,11 @@ const Dashboard = () => {
     }
   };
 
-  if (loading) return <div className="p-8 text-center">Memuat data dashboard...</div>;
+  if (loading) return (
+    <div className="flex justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+    </div>
+  );
 
   // Empty State with Seed Button
   if (!hasData) {
@@ -112,37 +134,48 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-          <p className="text-gray-500">Assalamualaikum, {profile?.full_name || 'Wali Murid'}</p>
+    <div className="space-y-8">
+      {/* Welcome Section */}
+      <div className="bg-gradient-to-r from-primary to-primary-hover rounded-2xl p-8 text-white shadow-lg relative overflow-hidden">
+        <div className="relative z-10">
+          <h1 className="text-3xl font-bold mb-2">Dashboard</h1>
+          <p className="text-blue-100 text-lg">Assalamualaikum, {profile?.full_name || 'Wali Murid'}</p>
+          
+          <div className="mt-6 flex flex-wrap gap-4">
+             <Button 
+               onClick={() => navigate('/bills')} 
+               className="bg-white text-primary hover:bg-blue-50 border-none"
+             >
+               Bayar SPP Sekarang <ArrowRight className="ml-2 h-4 w-4" />
+             </Button>
+          </div>
         </div>
-        <Button onClick={() => navigate('/bills')}>
-          Bayar SPP Sekarang <ArrowRight className="ml-2 h-4 w-4" />
-        </Button>
+        
+        {/* Decorative Background Elements */}
+        <div className="absolute right-0 top-0 h-full w-1/3 bg-white/5 skew-x-12 transform translate-x-1/2" />
+        <div className="absolute right-10 bottom-0 h-24 w-24 bg-white/10 rounded-full blur-2xl" />
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="bg-primary text-white border-none">
+        <Card className="border-l-4 border-l-primary hover:shadow-md transition-shadow">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-primary-light text-sm font-medium">Total Tagihan Aktif</p>
-              <h3 className="text-3xl font-bold mt-2">
+              <p className="text-gray-500 text-sm font-medium">Total Tagihan Aktif</p>
+              <h3 className="text-3xl font-bold mt-2 text-gray-900">
                 Rp {stats.totalDue.toLocaleString('id-ID')}
               </h3>
             </div>
-            <div className="bg-white/10 p-2 rounded-lg">
-              <CreditCard className="h-6 w-6 text-white" />
+            <div className="bg-primary/10 p-3 rounded-xl">
+              <CreditCard className="h-6 w-6 text-primary" />
             </div>
           </div>
-          <p className="text-sm mt-4 text-primary-light">
-            {stats.activeBillsCount} Tagihan belum dibayar
+          <p className="text-sm mt-4 text-gray-500">
+            <span className="font-bold text-primary">{stats.activeBillsCount}</span> Tagihan belum dibayar
           </p>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-yellow-400 hover:shadow-md transition-shadow">
           <div className="flex justify-between items-start">
             <div>
               <p className="text-gray-500 text-sm font-medium">Status Pembayaran Terakhir</p>
@@ -150,30 +183,30 @@ const Dashboard = () => {
                 {stats.lastPaymentStatus.replace('_', ' ')}
               </h3>
             </div>
-            <div className="bg-yellow-50 p-2 rounded-lg">
-              <Clock className="h-6 w-6 text-warning" />
+            <div className="bg-yellow-50 p-3 rounded-xl">
+              <Clock className="h-6 w-6 text-yellow-600" />
             </div>
           </div>
           <div className="mt-4">
-             <Button variant="ghost" size="sm" className="p-0 h-auto text-primary" onClick={() => navigate('/history')}>
-               Lihat Riwayat
+             <Button variant="ghost" size="sm" className="p-0 h-auto text-primary hover:text-primary-hover group" onClick={() => navigate('/history')}>
+               Lihat Riwayat <ArrowRight className="ml-1 h-3 w-3 transition-transform group-hover:translate-x-1" />
              </Button>
           </div>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-blue-400 hover:shadow-md transition-shadow">
           <div className="flex justify-between items-start">
             <div>
               <p className="text-gray-500 text-sm font-medium">Siswa</p>
               <h3 className="text-lg font-bold mt-2 text-gray-900">{stats.studentName}</h3>
             </div>
-            <div className="bg-blue-50 p-2 rounded-lg">
-              <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">
+            <div className="bg-blue-50 p-3 rounded-xl">
+              <div className="h-6 w-6 flex items-center justify-center text-sm font-bold text-blue-600">
                 {stats.studentName.charAt(0)}
               </div>
             </div>
           </div>
-          <p className="text-sm mt-4 text-gray-500">Kelas {stats.studentClass}</p>
+          <p className="text-sm mt-4 text-gray-500">Kelas <span className="font-semibold text-gray-900">{stats.studentClass}</span></p>
         </Card>
       </div>
     </div>

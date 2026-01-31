@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Check, X, Search, ExternalLink } from 'lucide-react';
+import { Check, X, Search, ExternalLink, Plus } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
 
 interface PendingPayment {
   id: string;
@@ -19,12 +21,19 @@ interface PendingPayment {
 }
 
 const AdminDashboard = () => {
+  const navigate = useNavigate();
+  const { profile } = useAuth(); // Get profile to check role
   const [payments, setPayments] = useState<PendingPayment[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchPendingPayments();
-  }, []);
+    // Only fetch if user is admin
+    if (profile?.role === 'admin') {
+      fetchPendingPayments();
+    } else {
+      setLoading(false);
+    }
+  }, [profile]);
 
   const fetchPendingPayments = async () => {
     try {
@@ -70,12 +79,6 @@ const AdminDashboard = () => {
 
       // If verified, update bill status to 'paid'
       if (status === 'verified') {
-        const payment = payments.find(p => p.id === paymentId);
-        // We need to know bill_id, but it's not in the selection above directly (it's nested)
-        // Let's refetch or improve query. 
-        // Actually, we can just get the bill_id from a separate query or include it.
-        
-        // Simpler approach: fetch payment to get bill_id then update bill
         const { data: payData } = await supabase
           .from('payments')
           .select('bill_id')
@@ -111,30 +114,34 @@ const AdminDashboard = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h1 className="text-2xl font-bold text-gray-900">Dashboard Admin TU</h1>
-        <div className="w-full sm:w-auto">
-          <div className="relative">
+        <div className="flex gap-4 w-full sm:w-auto">
+          <div className="relative flex-1 sm:flex-initial">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input 
               className="pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               placeholder="Cari siswa atau tagihan..."
             />
           </div>
+          <Button onClick={() => navigate('/admin/create-bill')}>
+            <Plus className="h-4 w-4 mr-2" />
+            Buat Tagihan
+          </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card>
           <p className="text-gray-500 text-sm font-medium">Perlu Verifikasi</p>
-          <h3 className="text-3xl font-bold mt-2 text-warning">{payments.length}</h3>
+          <h3 className="text-3xl font-bold mt-2 text-yellow-600">{payments.length}</h3>
         </Card>
         {/* Placeholder stats */}
         <Card>
           <p className="text-gray-500 text-sm font-medium">Total Masuk (Bulan Ini)</p>
-          <h3 className="text-3xl font-bold mt-2 text-success">Rp -</h3>
+          <h3 className="text-3xl font-bold mt-2 text-green-600">Rp -</h3>
         </Card>
         <Card>
           <p className="text-gray-500 text-sm font-medium">Belum Lunas</p>
-          <h3 className="text-3xl font-bold mt-2 text-error">-</h3>
+          <h3 className="text-3xl font-bold mt-2 text-red-600">-</h3>
         </Card>
       </div>
 

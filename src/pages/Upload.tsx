@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Upload as UploadIcon, X } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { supabase } from '../lib/supabase';
 import { useBills } from '../hooks/useBills';
+import toast from 'react-hot-toast';
 
 const UploadPage = () => {
   const navigate = useNavigate();
@@ -15,7 +16,6 @@ const UploadPage = () => {
   const [selectedBillId, setSelectedBillId] = useState(initialBillId);
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [error, setError] = useState('');
 
   // Filter only pending bills
   const pendingBills = bills.filter(b => b.status === 'pending');
@@ -23,12 +23,22 @@ const UploadPage = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
-      if (selectedFile.size > 5 * 1024 * 1024) {
-        setError('Ukuran file maksimal 5MB');
+      
+      // 1. Validate File Size (Max 2MB)
+      if (selectedFile.size > 2 * 1024 * 1024) {
+        toast.error('Ukuran file maksimal 2MB');
+        e.target.value = '';
         return;
       }
+
+      // 2. Validate File Type (Image only)
+      if (!selectedFile.type.startsWith('image/')) {
+        toast.error('Format file harus gambar (JPG/PNG)');
+        e.target.value = '';
+        return;
+      }
+
       setFile(selectedFile);
-      setError('');
     }
   };
 
@@ -37,7 +47,6 @@ const UploadPage = () => {
     if (!file || !selectedBillId) return;
 
     setIsUploading(true);
-    setError('');
 
     try {
       const selectedBill = bills.find(b => b.id === selectedBillId);
@@ -65,12 +74,12 @@ const UploadPage = () => {
 
       if (paymentError) throw paymentError;
 
-      alert('Bukti pembayaran berhasil diupload! Menunggu verifikasi admin.');
+      toast.success('Bukti pembayaran berhasil diupload! Menunggu verifikasi admin.');
       navigate('/history');
 
     } catch (err: any) {
       console.error('Upload failed:', err);
-      setError(err.message || 'Gagal mengupload bukti pembayaran');
+      toast.error(err.message || 'Gagal mengupload bukti pembayaran');
     } finally {
       setIsUploading(false);
     }
@@ -81,12 +90,6 @@ const UploadPage = () => {
       <h1 className="text-2xl font-bold text-gray-900">Upload Bukti Pembayaran</h1>
 
       <Card className="space-y-6">
-        {error && (
-          <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
-            {error}
-          </div>
-        )}
-
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">Pilih Tagihan</label>
           <select 
@@ -148,7 +151,6 @@ const UploadPage = () => {
         </div>
       </Card>
       
-      {/* Bank info card remains same */}
       <Card className="bg-blue-50 border-blue-100">
         <h3 className="font-bold text-blue-900 mb-2">Rekening Sekolah</h3>
         <div className="space-y-2 text-sm text-blue-800">

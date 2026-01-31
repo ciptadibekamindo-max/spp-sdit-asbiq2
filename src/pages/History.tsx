@@ -26,11 +26,6 @@ const History = () => {
 
   const fetchHistory = async () => {
     try {
-      // Fetch payments joined with bills to get the bill title
-      // Note: We need to go through students -> bills -> payments connection
-      // But based on RLS, we can just select from payments if the policy is correct
-      // Actually, we need to join bills to get the title.
-      
       const { data, error } = await supabase
         .from('payments')
         .select(`
