@@ -1,57 +1,27 @@
-# React + TypeScript + Vite
+# siSabiq - Sistem Informasi Sekolah
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplikasi Manajemen Sekolah untuk SDIT As-Saabiqun.
 
-Currently, two official plugins are available:
+## Fitur Utama
+- **Manajemen Siswa**: Data siswa lengkap terintegrasi dengan akun wali murid.
+- **Keuangan (SPP)**: Tagihan otomatis, riwayat pembayaran, dan upload bukti bayar.
+- **Akademik**:
+  - Jadwal Pelajaran (KBM)
+  - Hafalan Qur'an (HafidzPro)
+  - Laporan Perkembangan Anak (LPA)
+  - Raport Digital
+- **Ekstrakurikuler**: Pendaftaran dan jadwal eskul.
+- **Program MBG**: Menu makan bergizi gratis mingguan.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Teknologi
+- React + Vite
+- TypeScript
+- Tailwind CSS
+- Supabase (Auth & Database)
 
-## Expanding the ESLint configuration
+## Cara Menjalankan
+1. `npm install`
+2. `npm run dev`
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config({
-  extends: [
-    // other configs...
-    // Enable lint rules for React
-    reactX.configs['recommended-typescript'],
-    // Enable lint rules for React DOM
-    reactDom.configs.recommended,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
-```
+## Lisensi
+Hak Cipta © 2024 CiptaDigital.iD - Moslem App Developer
